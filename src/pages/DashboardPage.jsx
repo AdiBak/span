@@ -85,6 +85,7 @@ import {
   SchoolFormModal,
   AdvisorFormModal,
 } from './dashboard/lazyDashboardPanels'
+import BillProposalReviewQueue from './dashboard/BillProposalReviewQueue'
 import {
   IMAGE_BASE_URL,
   PARTNERS_IMAGES_BASE_URL,
@@ -6236,6 +6237,41 @@ function DashboardPage() {
     })
   }, [allBills])
 
+  // Hooks below must stay above the early returns that follow (Rules of Hooks).
+  /** Policy team leads: under-review proposals submitted by members of teams they lead. */
+  const leadReviewBills = useMemo(() => {
+    if (!isTeamLeadOnly || viewAsData || !member?.member_id) return []
+    const mid = String(member.member_id)
+    const ledTeamIds = new Set(
+      (policyTeams || [])
+        .filter((t) => t.active !== false && policyTeamLeadIds(t).includes(mid))
+        .map((t) => String(t.team_id))
+    )
+    const teamMemberIds = new Set(
+      (memberPolicyTeams || [])
+        .filter((row) => ledTeamIds.has(String(row.team_id)))
+        .map((row) => String(row.member_id))
+    )
+    const billsPool = hasPermission('bills') ? allBills : []
+    return billsPool
+      .filter(
+        (b) =>
+          b.status === 'under_review' &&
+          b.submitted_by &&
+          teamMemberIds.has(String(b.submitted_by))
+      )
+      .sort((a, b) => String(b.submitted_at || '').localeCompare(String(a.submitted_at || '')))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTeamLeadOnly, viewAsData, member, policyTeams, memberPolicyTeams, allBills])
+
+  const memberNameById = useMemo(() => {
+    const map = new Map()
+    for (const m of allMembersForManagement || []) {
+      map.set(String(m.member_id), `${m.first_name || ''} ${m.last_name || ''}`.trim() || 'Member')
+    }
+    return map
+  }, [allMembersForManagement])
+
   if (loading) {
     return (
       <div className="container my-5 text-center">
@@ -6290,6 +6326,7 @@ function DashboardPage() {
     : effectiveVolunteerEntries.filter(e => e.approved === approvedToFilter())
 
   const effectiveBills = viewAsData ? (viewAsData.bills ?? []) : hasPermission('bills') ? allBills : []
+
   /** Under review, approved, modified, or outreach-only stubs (plus legacy unset). Not rejected. */
   const execOutreachBills = effectiveBills.filter((b) => {
     if (b.status === 'rejected') return false
@@ -6749,6 +6786,17 @@ function DashboardPage() {
         )}
 
         {/* Policy team lead: assign work within team (RLS-scoped); not shown for full execs (they use Exec Bill Management). */}
+        {isTeamLeadOnly && !viewAsData && hasPermission('bills') && (
+          <BillProposalReviewQueue
+            bills={leadReviewBills}
+            memberNameById={memberNameById}
+            getBillPdfUrl={getBillPdfUrl}
+            formatDate={formatDate}
+            onApprove={(bill) => handleApproveBill(bill)}
+            onReject={(bill, notes) => handleRejectBill(bill, notes)}
+          />
+        )}
+
         {isTeamLeadOnly && !viewAsData && hasPermission('bills') && (
           <TeamLeadAssignmentsSection
             sectionId={DASHBOARD_SECTION_IDS.billManagement}
@@ -7682,6 +7730,7 @@ function DashboardPage() {
         allMembers={allMembers}
         onClose={closeBillUploadModal}
         onSave={handleSaveBill}
+        submitForReview={!(hasPermission('volunteer') && hasPermission('applications') && hasPermission('bills') && hasPermission('registration'))}
         onToggleCollaborator={handleBillCollaboratorToggle}
         setBillError={setBillError}
       />

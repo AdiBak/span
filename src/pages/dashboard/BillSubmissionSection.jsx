@@ -115,7 +115,7 @@ export default function BillSubmissionSection({
 
         {!viewAsData && !mentorOnly && memberBillSectionTab === 'my_bills' && (
           <button className="btn btn-dark" onClick={handleAddBill}>
-            <i className="bi bi-plus-circle me-2"></i>Submit Bill for Review
+            <i className="bi bi-plus-circle me-2"></i>Upload new bill proposal
           </button>
         )}
       </div>

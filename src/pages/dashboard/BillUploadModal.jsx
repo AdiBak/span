@@ -15,6 +15,8 @@ export default function BillUploadModal({
   allMembers,
   onClose,
   onSave,
+  /** Non-exec members: saves as under_review for the team lead / exec queue. */
+  submitForReview = false,
   onToggleCollaborator,
   setBillError,
 }) {
@@ -35,7 +37,11 @@ export default function BillUploadModal({
           <div className="modal-content">
             <div className="modal-header">
               <h5 className="modal-title">
-                {billModalSourceAssignmentId ? 'Publish bill (approved assignment)' : 'Upload New Bill'}
+                {billModalSourceAssignmentId
+                  ? 'Publish bill (approved assignment)'
+                  : submitForReview
+                    ? 'Upload new bill proposal'
+                    : 'Upload New Bill'}
               </h5>
               <button type="button" className="btn-close" onClick={() => onClose()}></button>
             </div>
@@ -206,7 +212,11 @@ export default function BillUploadModal({
                 Cancel
               </button>
               <button type="button" className="btn btn-dark" onClick={onSave}>
-                {billModalSourceAssignmentId ? 'Save & publish bill' : 'Upload Bill'}
+                {billModalSourceAssignmentId
+                  ? 'Save & publish bill'
+                  : submitForReview
+                    ? 'Submit proposal for review'
+                    : 'Upload Bill'}
               </button>
             </div>
           </div>

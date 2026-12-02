@@ -286,7 +286,7 @@ function HomePage() {
               <div className="impact-card card h-100 border-0 shadow-sm">
                 <div className="card-body py-4">
                   <i className="bi bi-people-fill text-danger fs-2 mb-3" aria-hidden="true"></i>
-                  <p className="display-6 fw-bold mb-0">1,500+</p>
+                  <p className="display-6 fw-bold mb-0">2,500+</p>
                   <p className="lead mb-1">Lawmakers Engaged</p>
                   <p className="text-muted small">United voices nationwide for healthcare change</p>
                 </div>

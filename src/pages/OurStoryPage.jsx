@@ -39,7 +39,7 @@ function OurStoryPage() {
     setPageSeo({
       title: 'Our Story | SPAN - Students for Patient Advocacy Nationwide',
       description:
-        'SPAN is a student-powered healthcare advocacy organization founded in 2025. Learn our origins, policy work, impact engaging 1,500+ lawmakers, and how students get involved.',
+        'SPAN is a student-powered healthcare advocacy organization founded in 2025. Learn our origins, policy work, impact engaging 2,500+ lawmakers, and how students get involved.',
       canonicalPath: '/our-story.html',
       image: '/images/index/preview.jpg',
       type: 'website',
@@ -115,7 +115,7 @@ function OurStoryPage() {
                 support healthcare policy across states and Congress.
               </li>
               <li className="mb-2">
-                <strong>Outreach:</strong> SPAN has engaged <strong>1,500+</strong>{' '}
+                <strong>Outreach:</strong> SPAN has engaged <strong>2,500+</strong>{' '}
                 lawmakers and officials through calls, testimony, and campaigns.
               </li>
               <li className="mb-2">

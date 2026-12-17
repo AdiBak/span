@@ -7724,6 +7724,7 @@ function DashboardPage() {
         publishLegiscanLookup={publishLegiscanLookup}
         billForm={billForm}
         setBillForm={setBillForm}
+        billPdfFile={billPdfFile}
         setBillPdfFile={setBillPdfFile}
         billError={billError}
         billSuccess={billSuccess}

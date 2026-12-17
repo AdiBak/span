@@ -25,6 +25,13 @@ function isExec(member: Record<string, unknown> | null): boolean {
   return v(member.volunteer) && v(member.applications) && v(member.bills) && v(member.registration)
 }
 
+/** Bill submitters and execs may run the checker before or during review. */
+function canRunAiCheck(member: Record<string, unknown> | null): boolean {
+  if (!member) return false
+  const v = (x: unknown) => x === true || x === "true"
+  return v(member.bills) || isExec(member)
+}
+
 function formatScorePercent(score: number): string {
   const pct = score * 100
   return Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1)}%`
@@ -269,9 +276,9 @@ serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle()
 
-    if (!isExec(callerMember)) {
+    if (!canRunAiCheck(callerMember)) {
       return new Response(
-        JSON.stringify({ error: "Only executives can run AI text detection" }),
+        JSON.stringify({ error: "Bills permission is required to run AI text detection" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       )
     }

@@ -24,3 +24,16 @@ export async function extractFullPdfText(url) {
     pdf.destroy?.()
   }
 }
+
+/**
+ * Extract all text from a local PDF File (before upload).
+ * @param {File | Blob} file
+ */
+export async function extractFullPdfTextFromFile(file) {
+  const url = URL.createObjectURL(file)
+  try {
+    return await extractFullPdfText(url)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

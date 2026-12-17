@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
+import BillUploadAiCheck from './BillUploadAiCheck'
 
 /**
  * New bill upload / publish-from-assignment modal (dashboard).
@@ -9,6 +10,7 @@ export default function BillUploadModal({
   publishLegiscanLookup = 'idle',
   billForm,
   setBillForm,
+  billPdfFile,
   setBillPdfFile,
   billError,
   billSuccess,
@@ -20,7 +22,19 @@ export default function BillUploadModal({
   onToggleCollaborator,
   setBillError,
 }) {
+  const [aiGate, setAiGate] = useState({ ready: true, flagged: false, checking: false })
+
+  useEffect(() => {
+    if (!open) setAiGate({ ready: true, flagged: false, checking: false })
+  }, [open])
+
+  const handleAiGateChange = useCallback((next) => {
+    setAiGate(next)
+  }, [])
+
   if (!open) return null
+
+  const submitDisabled = !!billPdfFile && (aiGate.checking || !aiGate.ready)
 
   return (
     <>
@@ -166,6 +180,7 @@ export default function BillUploadModal({
                         setBillError('Please upload a PDF file.')
                         return
                       }
+                      setAiGate({ ready: false, flagged: false, checking: true })
                       setBillPdfFile(file)
                     }
                   }}
@@ -175,6 +190,7 @@ export default function BillUploadModal({
                   .pdf
                 </small>
               </div>
+              <BillUploadAiCheck file={billPdfFile} onGateChange={handleAiGateChange} />
               <div className="mb-3">
                 <label className="form-label">
                   Collaborators <span className="text-danger">*</span>
@@ -211,12 +227,26 @@ export default function BillUploadModal({
               <button type="button" className="btn btn-outline-dark" onClick={() => onClose()}>
                 Cancel
               </button>
-              <button type="button" className="btn btn-dark" onClick={onSave}>
-                {billModalSourceAssignmentId
-                  ? 'Save & publish bill'
-                  : submitForReview
-                    ? 'Submit proposal for review'
-                    : 'Upload Bill'}
+              <button
+                type="button"
+                className="btn btn-dark"
+                onClick={onSave}
+                disabled={submitDisabled}
+                title={
+                  aiGate.checking
+                    ? 'Wait for the AI writing check to finish'
+                    : submitDisabled
+                      ? 'Review the AI writing warning before submitting'
+                      : undefined
+                }
+              >
+                {aiGate.checking
+                  ? 'Checking proposal…'
+                  : billModalSourceAssignmentId
+                    ? 'Save & publish bill'
+                    : submitForReview
+                      ? 'Submit proposal for review'
+                      : 'Upload Bill'}
               </button>
             </div>
           </div>

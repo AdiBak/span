@@ -5,6 +5,13 @@ Dates use the **commit author date** (local calendar day) from `git log` for eac
 
 ---
 
+## 2026-12-16
+
+- **Bill proposal review and AI writing check** — `DASHBOARD_FUNCTIONS.md`, `COPILOT_CONTEXT.md`, `DATABASE_ARCHITECTURE.md`, `CODEBASE_ARCHITECTURE.md`, `DEPLOYMENT.md`, `BILLS_EXEC_SUITE_SPEC.md`, `MIGRATION_POLICY_TEAMS.md`, `APPLYING_AND_APPLICATION_REVIEW.md`, `README-REACT.md`, `WORK_SUMMARY.md` §0.
+  - Non-exec bills members submit with **Upload new bill proposal** (`under_review`). Execs see every under-review proposal. Policy team leads with bills permission see submissions from members of teams they lead. Submitters not on a team appear only in the exec queue.
+  - Before submit, the upload modal checks the PDF and, when the Google Doc is publicly readable, the extracted doc text. It highlights AI-like passages and asks for an acknowledgment. The check is advisory. `check-ai-text` accepts bills-permission callers and can extract a public Google Doc.
+  - AI stack, matching the code and the live ScreenComply response: overall score is a TMR ensemble (`tmr_detector` RoBERTa classifier + `pattern` check). Server fallback is Fakespot RoBERTa. Browser fallback and passage highlights use local TMR. Documented in `CODEBASE_ARCHITECTURE.md`, `WORK_SUMMARY.md` §0, `DASHBOARD_FUNCTIONS.md`, `COPILOT_CONTEXT.md`, `APPLYING_AND_APPLICATION_REVIEW.md`, `DEPLOYMENT.md`, and `BILLS_EXEC_SUITE_SPEC.md`.
+
 ## 2026-10-15
 
 - **Docs vs current product** — `DASHBOARD_FUNCTIONS.md` (exec/member/team-lead/mentor section order; Classroom, Analytics, Executive Conduct, Medium, Resign, Mentors, view-as, letters). `CODEBASE_ARCHITECTURE.md` (policy-briefs URLs, classroom/mentor-join, full Edge Function table, directory tabs). `DATABASE_ARCHITECTURE.md` (assignments/outreach, policy teams, mentors, classroom, conduct, public bill recommendations; dropped `SUGGESTIONS.md` link). `COPILOT_CONTEXT.md` (no React Router; tables and functions aligned). `DEPLOYMENT.md` function inventory. `leave-and-extension-requests.md` as live behavior, not a design checklist. `BILLS_EXEC_SUITE_SPEC.md` status: assignments, research, and outreach shipped. Indexes: `docs/README.md`, root `README.md`, `README-REACT.md`. `WORK_SUMMARY.md` §0 remains the feature snapshot.

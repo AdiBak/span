@@ -186,6 +186,91 @@ async function detectWithScreenComply(text: string): Promise<ScreenComplyRespons
   }
 }
 
+const MAX_DOC_CHARS = 50_000
+const DOC_FETCH_TIMEOUT_MS = 20_000
+
+function googleDocExportUrls(rawUrl: string): string[] | null {
+  let parsed: URL
+  try {
+    parsed = new URL(rawUrl.trim())
+  } catch {
+    return null
+  }
+  const host = parsed.hostname.toLowerCase()
+  if (host !== "docs.google.com" && host !== "drive.google.com") return null
+
+  const published = parsed.pathname.match(/\/document\/d\/e\/(2PACX-[a-zA-Z0-9_-]+)/)
+  if (published) {
+    const id = published[1]
+    return [
+      `https://docs.google.com/document/d/e/${id}/pub?output=txt`,
+      `https://docs.google.com/document/d/e/${id}/export?format=txt`,
+    ]
+  }
+
+  const docId = parsed.pathname.match(/\/document\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/)
+  if (docId) {
+    return [`https://docs.google.com/document/d/${docId[1]}/export?format=txt`]
+  }
+
+  const driveId =
+    parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/)?.[1] ||
+    parsed.searchParams.get("id")
+  if (host === "drive.google.com" && driveId) {
+    return [`https://docs.google.com/document/d/${driveId}/export?format=txt`]
+  }
+
+  return null
+}
+
+function looksLikeHtml(text: string): boolean {
+  const head = text.trim().slice(0, 200).toLowerCase()
+  return head.startsWith("<!doctype") || head.startsWith("<html") || head.includes("accounts.google.com")
+}
+
+async function fetchGoogleDocText(rawUrl: string): Promise<string> {
+  const urls = googleDocExportUrls(rawUrl)
+  if (!urls) {
+    throw new Error("Only Google Docs links can be checked this way.")
+  }
+
+  let lastError = "Could not read the Google Doc."
+  for (const url of urls) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), DOC_FETCH_TIMEOUT_MS)
+    try {
+      const resp = await fetch(url, {
+        method: "GET",
+        redirect: "follow",
+        signal: controller.signal,
+        headers: { Accept: "text/plain,text/html;q=0.8" },
+      })
+      const body = await resp.text()
+      if (!resp.ok) {
+        lastError = "Could not open the Google Doc. Share it as Anyone with the link can view."
+        continue
+      }
+      if (looksLikeHtml(body)) {
+        lastError = "The Google Doc is not publicly readable. Share it as Anyone with the link can view."
+        continue
+      }
+      const text = body.trim()
+      if (!text) {
+        lastError = "The Google Doc has no readable text."
+        continue
+      }
+      return text.length > MAX_DOC_CHARS ? text.slice(0, MAX_DOC_CHARS) : text
+    } catch (err) {
+      lastError = err instanceof Error && err.name === "AbortError"
+        ? "Timed out reading the Google Doc."
+        : "Could not read the Google Doc."
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw new Error(lastError)
+}
+
 function mapScreenComplyResponse(data: ScreenComplyResponse, textLength: number, words: number) {
   const aiScore = data.overall_ai_score as number
   const humanScore = 1 - aiScore
@@ -238,13 +323,10 @@ serve(async (req) => {
 
   try {
     const body = await req.json()
-    const { text } = body as { text?: string }
-
-    if (!text || text.trim().length === 0) {
-      return new Response(
-        JSON.stringify({ error: "text is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      )
+    const { text, doc_url, extract_only } = body as {
+      text?: string
+      doc_url?: string
+      extract_only?: boolean
     }
 
     const authHeader = req.headers.get("Authorization")
@@ -283,7 +365,38 @@ serve(async (req) => {
       )
     }
 
-    const inputText = text.trim()
+    let resolvedText = (text || "").trim()
+    if (!resolvedText && doc_url) {
+      try {
+        resolvedText = await fetchGoogleDocText(String(doc_url))
+      } catch (docErr) {
+        const message = docErr instanceof Error ? docErr.message : "Could not read the Google Doc."
+        return new Response(
+          JSON.stringify({ error: message }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        )
+      }
+    }
+
+    if (!resolvedText) {
+      return new Response(
+        JSON.stringify({ error: "text or doc_url is required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      )
+    }
+
+    if (extract_only) {
+      return new Response(
+        JSON.stringify({
+          text: resolvedText,
+          word_count: wordCount(resolvedText),
+          source: doc_url ? "google_doc" : "text",
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      )
+    }
+
+    const inputText = resolvedText
     const textLength = inputText.length
     const words = wordCount(inputText)
 

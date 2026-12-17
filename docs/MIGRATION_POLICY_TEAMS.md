@@ -16,7 +16,7 @@
 ## Behavior summary
 
 - **Executives** (all four permission flags): unchanged global access; **Member Management** includes **Policy teams** to create teams, set one or more co-leads per team in `policy_team_leads` (member must have Bill permission and `"team lead"` in role), and assign Bill-permission members to exactly one team.
-- **Team leads** (`policy_team_leads`): RLS limits leave-request visibility/updates and bill-assignment operations to their team; dashboard shows team-scoped leave queue and **Team — Assigned work** (no publish-to-site actions).
+- **Team leads** (`policy_team_leads`): RLS limits leave-request visibility/updates and bill-assignment operations to their team; dashboard shows team-scoped leave queue, **Team — Assigned work**, and a bill proposal review queue for `under_review` submissions from members of teams they lead (no publish-to-site actions). The lead queue requires bills permission.
 - **Members**: unchanged unless given team membership.
 
 ## Manual QA checklist

@@ -188,14 +188,14 @@ export default function BillAssignmentsExecPanel({
                         </div>
                       )}
                       {(a.status === 'in_review' || a.status === 'completed') &&
-                        assignmentDeliverablePdfUrl(a) &&
+                        (assignmentDeliverablePdfUrl(a) || a.deliverable_doc_link) &&
                         onCheckAssignmentProposalAi && (
                           <div className="mb-3">
                             <button
                               type="button"
                               className="btn btn-sm btn-outline-secondary"
                               disabled={assignmentAiCheckLoadingId === a.assignment_id}
-                              title="Extract text from deliverable PDF and run ScreenComply AI detection"
+                              title="Extract text from the deliverable PDF or Google Doc and run AI detection"
                               onClick={() => onCheckAssignmentProposalAi(a)}
                             >
                               {assignmentAiCheckLoadingId === a.assignment_id ? (
@@ -205,7 +205,7 @@ export default function BillAssignmentsExecPanel({
                                 </>
                               ) : (
                                 <>
-                                  <i className="bi bi-robot me-1"></i>Check AI (PDF)
+                                  <i className="bi bi-robot me-1"></i>Check AI
                                 </>
                               )}
                             </button>

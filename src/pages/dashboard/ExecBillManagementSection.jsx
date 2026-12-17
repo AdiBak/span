@@ -424,12 +424,12 @@ export default function ExecBillManagementSection({
                                           <i className="bi bi-link-45deg me-1"></i>Proposal (Google Doc)
                                         </a>
                                       )}
-                                      {bill.status === 'under_review' && bill.pdfExists && onCheckBillProposalAi && (
+                                      {bill.status === 'under_review' && (bill.pdfExists || bill.google_doc_link) && onCheckBillProposalAi && (
                                         <button
                                           type="button"
                                           className="btn btn-sm btn-outline-secondary"
                                           disabled={billProposalAiCheckLoadingId === bill.bill_id}
-                                          title="Extract text from proposal PDF and run ScreenComply AI detection"
+                                          title="Extract text from the proposal PDF or Google Doc and run AI detection"
                                           onClick={() => onCheckBillProposalAi(bill)}
                                         >
                                           {billProposalAiCheckLoadingId === bill.bill_id ? (
@@ -439,7 +439,7 @@ export default function ExecBillManagementSection({
                                             </>
                                           ) : (
                                             <>
-                                              <i className="bi bi-robot me-1"></i>Check AI (PDF)
+                                              <i className="bi bi-robot me-1"></i>Check AI
                                             </>
                                           )}
                                         </button>

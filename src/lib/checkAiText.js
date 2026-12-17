@@ -33,6 +33,84 @@ export async function invokeCheckAiText(text, accessToken) {
   return data
 }
 
+/** True when a pasted link looks like a Google Doc the server can export. */
+export function isGoogleDocUrl(url) {
+  try {
+    const u = new URL(String(url || '').trim())
+    const host = u.hostname.toLowerCase()
+    if (host !== 'docs.google.com' && host !== 'drive.google.com') return false
+    return (
+      /\/document\/(?:u\/\d+\/)?d\/[a-zA-Z0-9_-]+/.test(u.pathname) ||
+      /\/document\/d\/e\/2PACX-[a-zA-Z0-9_-]+/.test(u.pathname) ||
+      (host === 'drive.google.com' &&
+        (/\/file\/d\/[a-zA-Z0-9_-]+/.test(u.pathname) || !!u.searchParams.get('id')))
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Fetch plain text from a publicly shared Google Doc via check-ai-text.
+ * The doc must be shared as Anyone with the link can view.
+ */
+export async function extractProposalDocText(docUrl, accessToken) {
+  const trimmed = String(docUrl || '').trim()
+  if (!trimmed) {
+    throw new Error('No Google Doc link to check.')
+  }
+
+  const base = import.meta.env.VITE_SUPABASE_URL
+  const resp = await fetch(`${base}/functions/v1/check-ai-text`, {
+    method: 'POST',
+    headers: supabaseInvokeHeaders(accessToken),
+    body: JSON.stringify({ doc_url: trimmed, extract_only: true }),
+  })
+  const data = await resp.json().catch(() => ({}))
+  if (!resp.ok) {
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : data.details || 'Could not read the Google Doc.',
+    )
+  }
+  const text = String(data.text || '').trim()
+  if (!text) {
+    throw new Error('The Google Doc has no readable text.')
+  }
+  return text
+}
+
+async function checkExtractedProposalText(text, accessToken, checkedSource) {
+  const trimmed = String(text || '').trim()
+  if (!trimmed) {
+    throw new Error('No text to analyze.')
+  }
+  const words = wordCount(trimmed)
+  if (words < MIN_WORDS) {
+    throw new Error(
+      `Extracted text is too short for AI detection (${words} words; need at least ${MIN_WORDS}).`,
+    )
+  }
+  const payload = trimmed.length > MAX_EXTRACT_CHARS ? trimmed.slice(0, MAX_EXTRACT_CHARS) : trimmed
+  const result = await runAiTextCheck(payload, accessToken)
+  let flaggedPassages = []
+  try {
+    flaggedPassages = await locateAiLikePassages(payload)
+  } catch (err) {
+    console.warn('Could not highlight AI-like passages:', err)
+  }
+  return { ...result, flagged_passages: flaggedPassages, checked_source: checkedSource }
+}
+
+/**
+ * Read a publicly shared Google Doc and run the AI check, including passage highlights.
+ */
+export async function checkAiFromDocUrl(docUrl, accessToken) {
+  const text = await extractProposalDocText(docUrl, accessToken)
+  return checkExtractedProposalText(text, accessToken, 'google_doc')
+}
+
 /**
  * ScreenComply (TMR ensemble) via check-ai-text edge function, then local TMR if unavailable.
  * @param {string} text
@@ -102,10 +180,23 @@ export async function checkAiFromBill(bill, accessToken, getPdfUrl) {
   if (!url) {
     url = await resolveProposalPdfPublicUrl(bill)
   }
-  if (!url) {
-    throw new Error('No proposal PDF found in storage.')
+  if (url) {
+    try {
+      return await checkAiFromPdfUrl(url, accessToken)
+    } catch (pdfErr) {
+      const docUrl = String(bill?.google_doc_link || '').trim()
+      if (docUrl && isGoogleDocUrl(docUrl)) {
+        return checkAiFromDocUrl(docUrl, accessToken)
+      }
+      throw pdfErr
+    }
   }
-  return checkAiFromPdfUrl(url, accessToken)
+
+  const docUrl = String(bill?.google_doc_link || '').trim()
+  if (docUrl && isGoogleDocUrl(docUrl)) {
+    return checkAiFromDocUrl(docUrl, accessToken)
+  }
+  throw new Error('No proposal PDF or Google Doc link found.')
 }
 
 /**
@@ -124,12 +215,25 @@ export function assignmentDeliverablePdfUrl(assignment) {
  */
 export async function checkAiFromAssignment(assignment, accessToken) {
   const url = assignmentDeliverablePdfUrl(assignment)
-  if (!url) {
-    throw new Error(
-      'No PDF URL on this assignment. Add a direct PDF link (e.g. Supabase storage); Google Doc-only is not supported yet.',
-    )
+  if (url) {
+    try {
+      return await checkAiFromPdfUrl(url, accessToken)
+    } catch (pdfErr) {
+      const docUrl = String(assignment?.deliverable_doc_link || '').trim()
+      if (docUrl && isGoogleDocUrl(docUrl)) {
+        return checkAiFromDocUrl(docUrl, accessToken)
+      }
+      throw pdfErr
+    }
   }
-  return checkAiFromPdfUrl(url, accessToken)
+
+  const docUrl = String(assignment?.deliverable_doc_link || '').trim()
+  if (docUrl && isGoogleDocUrl(docUrl)) {
+    return checkAiFromDocUrl(docUrl, accessToken)
+  }
+  throw new Error(
+    'No PDF URL or Google Doc link on this assignment. Share the doc as Anyone with the link can view.',
+  )
 }
 
 const PASSAGE_MIN_WORDS = 12
@@ -249,14 +353,5 @@ export async function checkAiFromPdfFile(file, accessToken) {
   }
 
   const payload = trimmed.length > MAX_EXTRACT_CHARS ? trimmed.slice(0, MAX_EXTRACT_CHARS) : trimmed
-  const result = await runAiTextCheck(payload, accessToken)
-
-  let flaggedPassages = []
-  try {
-    flaggedPassages = await locateAiLikePassages(payload)
-  } catch (err) {
-    console.warn('Could not highlight AI-like passages:', err)
-  }
-
-  return { ...result, flagged_passages: flaggedPassages }
+  return checkExtractedProposalText(payload, accessToken, 'pdf')
 }

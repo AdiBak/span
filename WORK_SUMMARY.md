@@ -107,6 +107,12 @@ historical build notes; if anything conflicts, prefer this section.
 ### Bills — dashboard (exec and bill members)
 
 - Bill Management (execs) and Bill Submission (members with bills permission).
+  Non-exec bills members use **Upload new bill proposal**; the row stays
+  `under_review` until an exec, or a policy team lead reviewing their team,
+  approves or rejects it. Execs see every under-review proposal. A lead with
+  bills permission sees only submissions from members of teams they lead.
+  Someone not on a team shows up only in the exec queue. Exec view-as is
+  read-only and hides the upload button.
 - Assigned work: execs create assignments for members who have bills access;
   assignees see “Assigned to me,” update status (e.g. in progress /
   completed), and submit deliverables (Google Doc link and PDF URL as required
@@ -133,8 +139,10 @@ historical build notes; if anything conflicts, prefer this section.
   include policy, marketing, blog, general. See
   [MIGRATION_POLICY_TEAMS.md](docs/MIGRATION_POLICY_TEAMS.md).
 - Exec Member Management: create teams, co-leads, roster.
-- Team leads: RLS-scoped leave queue for their team and **Team — Assigned
-  work** (assign/track; publishing to the public site stays with execs).
+- Team leads: RLS-scoped leave queue for their team, **Team — Assigned
+  work** (assign/track; publishing to the public site stays with execs), and
+  a bill proposal review queue for under-review submissions from members of
+  teams they lead. The lead queue requires bills permission.
 
 ### Applications
 
@@ -155,10 +163,22 @@ historical build notes; if anything conflicts, prefer this section.
 - Rejection flow can send email via send-rejection-email; met_with date
   captured in UI.
 - Import from application into Add Member prefills member fields.
-- AI screening: ScreenComply (overall score and per-detector explanations) on
-  application “additional info” and proposals, with a RoBERTa TMR fallback if
-  that service is down. Advisory for reviewers; does not auto-reject.
-  `check-ai-text` Edge Function.
+- AI screening: `check-ai-text` sends the text to ScreenComply. That service is
+  a TMR ensemble. TMR is a RoBERTa classifier trained to tell human writing from
+  AI writing. The ensemble combines the TMR score with a pattern check
+  (em dashes, emoji, and similar signals) into one overall score. The UI labels
+  those two parts **TMR model** and **Pattern check**.
+- If ScreenComply fails and `HF_TOKEN` is set, the function falls back to
+  Fakespot’s RoBERTa detector. If the function itself fails, the browser scores
+  text it already has with local TMR. Application “additional info” uses this
+  same path. Advisory; does not auto-reject.
+- Callers of `check-ai-text` need bills permission. The function can also
+  extract text from a Google Doc shared as Anyone with the link can view.
+- Proposal upload checks the PDF, and that Google Doc when the link is
+  readable, before submit. Highlighted passages are scored with local TMR,
+  not the ensemble. The submitter is asked to revise or acknowledge the
+  warning. Reviewers can run the same check. Scores can be wrong on careful
+  human writing or edited AI text.
 
 ### Ideas & suggestions
 

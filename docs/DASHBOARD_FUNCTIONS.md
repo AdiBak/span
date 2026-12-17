@@ -5,7 +5,7 @@ The dashboard is a single page (`src/pages/DashboardPage.jsx`) that shows or hid
 **Section order** — Main dashboard sections are in a flex container with CSS `order`. Sections that don’t apply use `order: 99`. Canonical ids/labels: `src/pages/dashboard/dashboardSectionAnchors.js`.
 
 - **Members** (no extra flags): Your Info → Leave & Extension Requests → Volunteer Hours → Ideas & Suggestions → HR Reports → Change Password → Resign from SPAN. **Bill Submission** appears if they have bills permission (or assigned work). **Medium** appears if they have blog permission.
-- **Team leads** (not exec): same as members, plus **Team — Assigned work** (bills permission) in the Bill Management slot. Publishing to the public site stays with execs. See [MIGRATION_POLICY_TEAMS.md](./MIGRATION_POLICY_TEAMS.md).
+- **Team leads** (not exec): same as members, plus **Team — Assigned work** and a **bill proposal review** queue (bills permission) in the Bill Management slot. The queue shows `under_review` proposals submitted by members of teams they lead. Publishing to the public site stays with execs. See [MIGRATION_POLICY_TEAMS.md](./MIGRATION_POLICY_TEAMS.md).
 - **Execs:** Your Info → Leave & Extension Requests → Bill Management → New Member Applications → Ideas & Suggestions → Volunteer Hours → HR Reports → Executive Conduct → Member Management → Schools, Partners & Mentors → Classroom → Analytics → Medium (if blog) → Change Password → Resign from SPAN.
 - **Mentors:** Policy tools (research + outreach) → Change Password.
 
@@ -39,15 +39,15 @@ So by default: your profile, your volunteer entries, your requests, your reports
 ### Applications
 
 - **See:** The Applications section — full list with filters (All, Pending, Invited, Met with, Onboard, Accepted, Rejected), school grade and internal **review score** column, and per-application review score in the detail modal.
-- **Do:** Open an application, **Mark Invited** (preview + send interview email via Resend), **Mark Met with** (date), **Mark Onboard** (preview + send onboarding scheduling email), add notes, Accept (opens Add Member with data pre-filled), or Reject (optional rejection email). AI screening on application text is advisory (`check-ai-text`).
+- **Do:** Open an application, **Mark Invited** (preview + send interview email via Resend), **Mark Met with** (date), **Mark Onboard** (preview + send onboarding scheduling email), add notes, Accept (opens Add Member with data pre-filled), or Reject (optional rejection email). AI screening on application text is advisory (`check-ai-text`: TMR ensemble, with Fakespot or local TMR if that path fails).
 - Detail: [APPLYING_AND_APPLICATION_REVIEW.md](./APPLYING_AND_APPLICATION_REVIEW.md).
 
 ### Bills
 
 - **See:** A Bills section.
 - **Do:**
-  - If you are **not** an exec: submit bills (`under_review`); provide **either** a proposal PDF **or** a Google Doc–style link, and **at least one collaborator**. **My Submitted Bills** plus **Assigned to me** / open pool where enabled. Research (SPAN corpus, LegiScan, Compare).
-  - If you **are** an exec: all bills, approve/reject/modify, edit/delete, upload PDFs. **Approve** vs **Approve but hide**. Assigned work, research, outreach on approved bills. See [BILLS_EXEC_SUITE_SPEC.md](./BILLS_EXEC_SUITE_SPEC.md).
+  - If you are **not** an exec: **Upload new bill proposal**. Saves as `under_review` and records the submitter. Needs a proposal PDF, a Google Doc–style link, and **at least one collaborator**. Before submit, the modal checks the PDF, and a publicly shared Google Doc link, for AI-like writing. The overall score comes from a TMR ensemble (TMR RoBERTa classifier plus a pattern check). Flagged passages are highlighted with local TMR. The check is advisory: the writer can still submit after acknowledging it. Proposals appear in exec Bill Management (**Under Review**) and, if the submitter is on a policy team, in that team’s lead review queue. Submitters who are not on a team appear only in the exec queue. **Assigned to me** / open pool where enabled. Research (SPAN corpus, LegiScan, Compare). Exec **view-as** of a member is read-only and shows only **Assigned to me**; the upload button is hidden there.
+  - If you **are** an exec: all bills, approve/reject/modify, edit/delete, upload PDFs. **Approve** vs **Approve but hide**. **Check AI** on an under-review proposal uses the stored PDF, or the Google Doc if the PDF cannot be read. The Doc must be shared as Anyone with the link can view. Assigned work, research, outreach on approved bills. See [BILLS_EXEC_SUITE_SPEC.md](./BILLS_EXEC_SUITE_SPEC.md).
 
 ### Registration
 
@@ -92,8 +92,10 @@ Not members. Login at `/login.html?mode=mentor`. Dashboard: research + outreach 
 | View another member's dashboard | Exec only | `?viewAs=<member_id>`, view-member-dashboard |
 | Member Management | Registration permission | Add/edit members, active/inactive; only execs edit flags |
 | Review Applications | Applications permission | Pipeline + Resend emails |
-| Bill Management (all bills, approve/edit, outreach) | Exec | Non-exec with bills perm submits and does assigned work / research |
+| Bill Management (all bills, approve/edit, outreach) | Exec | Non-exec with bills perm submits a proposal for review and does assigned work / research |
+| Bill proposal review | Exec, and policy team lead with bills permission | Execs see every `under_review` proposal. A lead sees only submissions from members of teams they lead. No publish-to-site for leads. |
 | Team — Assigned work | Policy team lead | RLS-scoped; no publish-to-site |
+| Pre-submit AI writing check | Bills permission | PDF text, plus Google Doc text when the link is publicly readable. Overall score: TMR ensemble (TMR model + pattern check) via `check-ai-text`. Passage highlights: local TMR. Advisory. |
 | Volunteer: approve/deny | Volunteer permission | Not on own entries |
 | Volunteer: send verification PDF | Exec | send-volunteer-verification |
 | Leave/extension: approve or decline | Exec (team leads: their team) | Request View modal |
@@ -118,7 +120,7 @@ Dashboard UI: `src/pages/DashboardPage.jsx` plus `src/pages/dashboard/*`. `hasPe
 |------|--------------------|------------------------|
 | Profile | members | update_own_member_image |
 | Volunteer hours | volunteers | send-volunteer-verification |
-| Bills / assignments / outreach | bills, bill_assignments, bill_outreach_targets | get_bills_research, outreach-send-email, fetch-legiscan-person-contact |
+| Bills / assignments / outreach | bills, bill_assignments, bill_outreach_targets | get_bills_research, check-ai-text, outreach-send-email, fetch-legiscan-person-contact |
 | Leave/extension | member_requests | — |
 | Calendar | dashboard_calendar_events | — |
 | Ideas & suggestions | member_suggestions, public_bill_recommendations | — |

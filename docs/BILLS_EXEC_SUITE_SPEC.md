@@ -36,7 +36,8 @@ End-to-end flow on one bills surface:
 - **Assignments:** `bill_assignments` (+ `bill_assignment_assignees`). Exec **Assigned work**; members **Assigned to me** and open pool. Deliverable doc/PDF. Status + filters. Policy-team leads: **Team — Assigned work** (no publish-to-site). Publishing copies an approved assignment into `bills`.
 - **Research:** SPAN corpus via `get_bills_research()` (no review notes). Legislature search/detail (LegiScan). **Compare** two-pane SPAN + LegiScan.
 - **Outreach:** `bill_outreach_targets` on approved bills; refresh from LegiScan sponsors; status updates; contact modal can send via `outreach-send-email` (proposal PDF). Mentors can preview; send-via-SPAN-email is disabled for them.
-- **Not a product toggle:** Member vs exec is permission-based. There is no “view as member/exec” control on the bills UI (exec **view-as** is a separate dashboard feature).
+- **Proposal submit:** Non-exec bills members use **Upload new bill proposal** (`under_review`). Exec Bill Management lists every under-review proposal. Policy team leads with bills permission also get a review queue for submissions from their team. Before submit, an advisory AI check runs on the PDF and, when the link is a publicly readable Google Doc, on the extracted doc text. The overall score is a TMR ensemble (TMR RoBERTa classifier plus a pattern check); highlighted passages use local TMR.
+- **Not a product toggle:** Member vs exec is permission-based. There is no “view as member/exec” control on the bills UI (exec **view-as** is a separate dashboard feature, and it hides the proposal upload button).
 
 ---
 

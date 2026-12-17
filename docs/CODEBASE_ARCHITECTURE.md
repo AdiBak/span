@@ -106,7 +106,7 @@ All live under **`supabase/functions/`**. Each is a separate function deployed t
 | **send-volunteer-verification** | Volunteer hours PDF to member email. Exec-only. |
 | **send-member-letter-email** | Honorable-exit, removal notice, policy-violation letters. |
 | **notify-new-application** / **notify-hr-report** / **notify-resignation-request** | Internal alerts. |
-| **check-ai-text** | ScreenComply / RoBERTa advisory screening. |
+| **check-ai-text** | Advisory AI writing screen. Callers need bills permission. Accepts proposal text, or a publicly shared Google Doc URL to extract text (`extract_only`). Primary scorer is ScreenComply: a TMR ensemble. TMR is a RoBERTa classifier (`tmr_detector`) trained to tell human writing from AI writing; the ensemble combines that score with a pattern check (`pattern`). If ScreenComply fails and `HF_TOKEN` is set, the function falls back to Fakespot’s RoBERTa detector. If the function itself fails, the browser can score text it already has with local TMR. Highlighted upload passages use local TMR. A Google Doc cannot be read in the browser, so Doc checks need this function. |
 | **medium-otp-arm** | Medium OTP forwarding for blog editors. |
 | **fetch-legiscan-person-contact** / **outreach-send-email** / **openstates-proxy** | Outreach and legislator lookup. |
 | **classroom-provision-teacher** / **classroom-join-student** | Classroom teacher login and student join. |

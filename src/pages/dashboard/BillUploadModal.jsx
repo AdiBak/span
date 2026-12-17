@@ -34,7 +34,11 @@ export default function BillUploadModal({
 
   if (!open) return null
 
-  const submitDisabled = !!billPdfFile && (aiGate.checking || !aiGate.ready)
+  const docLooksCheckable = /^https?:\/\/(docs|drive)\.google\.com\//i.test(
+    String(billForm.googleDocLink || '').trim(),
+  )
+  const submitDisabled =
+    (!!billPdfFile || docLooksCheckable) && (aiGate.checking || !aiGate.ready)
 
   return (
     <>
@@ -163,7 +167,9 @@ export default function BillUploadModal({
                   value={billForm.googleDocLink}
                   onChange={(e) => setBillForm({ ...billForm, googleDocLink: e.target.value })}
                 />
-                <small className="text-muted">Provide a link to the proposal doc so it can be edited.</small>
+                <small className="text-muted">
+                  Provide a link to the proposal doc so it can be edited. For the AI check, share a Google Doc as Anyone with the link can view.
+                </small>
               </div>
               <div className="mb-3">
                 <label className="form-label">
@@ -190,7 +196,11 @@ export default function BillUploadModal({
                   .pdf
                 </small>
               </div>
-              <BillUploadAiCheck file={billPdfFile} onGateChange={handleAiGateChange} />
+              <BillUploadAiCheck
+                file={billPdfFile}
+                docUrl={billForm.googleDocLink}
+                onGateChange={handleAiGateChange}
+              />
               <div className="mb-3">
                 <label className="form-label">
                   Collaborators <span className="text-danger">*</span>

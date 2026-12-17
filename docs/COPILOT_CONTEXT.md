@@ -20,7 +20,7 @@ Project Overview
 
 - **`members`** \- Member profiles with role-based permissions (`volunteer`, `applications`, `bills`, `registration`, `blog` booleans). Links to `auth.users` via `user_id`. Fields: `member_id` (UUID), `first_name`, optional `middle_name`, `last_name`, optional `preferred_name` (public display when set — directory, team cards, etc.), `email`, `original_email`, `role`, `active`, `image` (filename in storage), `registration_complete`, etc. Display helpers: `src/lib/memberDisplayName.js`.  
     
-- **`bills`** \- Legislation tracking. Fields: `bill_id`, `state`, `name`, `position` ('Support', 'Oppose', 'Support If Amended', 'Propose'), `description`, `bill_date`, `legiscan_link`, **`google_doc_link`** (optional link to proposal doc, e.g. Google Doc), `bill_collaborators` (JSONB), `status` ('under\_review', 'approved', 'modified', 'rejected'), **`hidden`** (boolean: when true, approved but not shown on public Bills page; still in Bill Management and submitter's list), `submitted_by`, `reviewed_by`, etc. Either PDF (in storage) or `google_doc_link` required; collaborators required.
+- **`bills`** \- Legislation tracking. Fields: `bill_id`, `state`, `name`, `position` ('Support', 'Oppose', 'Support If Amended', 'Propose'), `description`, `bill_date`, `legiscan_link`, **`google_doc_link`** (optional link to proposal doc, e.g. Google Doc), `bill_collaborators` (JSONB), `status` ('under\_review', 'approved', 'modified', 'rejected'), **`hidden`** (boolean: when true, approved but not shown on public Bills page; still in Bill Management and submitter's list), `submitted_by`, `reviewed_by`, etc. Dashboard submit currently requires both a proposal PDF (in storage) and `google_doc_link`, plus collaborators.
 - **`get_bills_research()`** \- Supabase RPC: returns **all** `bills` rows with **no** `review_notes` / `reviewed_by` / `reviewed_at` for anyone with **`members.bills`**. Powers **Research → SPAN proposals** (`BillResearchPanel`: separate filters for bill **state**, **number**, **keywords**).
 - **LegiScan (Research → Legislature)** \- `fetchLegiscanBillsByFilters` + `fetchLegiscanBillDetailById` in `src/lib/legiscan.js`: separate **State**, **Bill number**, **Keywords** → `getSearch` (results list) + `getBill` for detail; `fetchLegiscanBillBySearch` still used elsewhere. Bill text: `LegislatureBillTextPane` — **`doc_id` first** (`getBillText`), then URL fallback. Requires **`VITE_LEGISCAN_API_KEY`**; CORS may require a proxy.
 - **Research → Compare (v1)** \- `BillResearchPanel`: side-by-side **SPAN** (dropdown from current filters) and **LegiScan** (independent search/detail state). Reuses **`SpanResearchBillDetail`** (metadata + proposal PDF/doc) and **`LegislatureResearchBillDetail`** (same blocks as Legislature tab; pass **`idSuffix`** when two version selects can exist).
@@ -159,9 +159,10 @@ const { data } = supabase.storage.from('members-images').getPublicUrl(filename)
 
 **Bill status workflow:**
 
-- Non-exec members submit bills with `status = 'under_review'`  
-- Execs can approve (`status = 'approved'`), reject (`status = 'rejected'`), or modify (`status = 'modified'`)  
-- Public Bills page only shows `status = 'approved'` or `status = 'modified'`
+- Non-exec members submit bills with `status = 'under_review'` and `submitted_by` set to their member id  
+- Execs can approve (`status = 'approved'`), reject (`status = 'rejected'`), or modify (`status = 'modified'`). Policy team leads with bills permission can approve or reject under-review proposals from members of teams they lead.  
+- Public Bills page only shows `status = 'approved'` or `status = 'modified'`  
+- Before submit, the upload modal runs an advisory AI writing check on the PDF and, when possible, the Google Doc (`check-ai-text`). The overall score is a TMR ensemble: TMR, a RoBERTa classifier, plus a pattern check. Passage highlights use local TMR. It does not block a determined submitter after they acknowledge a warning. Callers need bills permission.
 
 ---
 
@@ -179,8 +180,8 @@ const { data } = supabase.storage.from('members-images').getPublicUrl(filename)
 
 1. **Submission** \- Members with `bills` permission can submit bills:  
    - **Execs** (all 4 permissions): Bills auto-approved (`status = 'approved'`) → appear on public Bills page immediately (unless hidden)  
-   - **Non-execs** (only `bills` permission): Bills submitted with `status = 'under_review'` → hidden from public until approved. Must provide **either** a proposal PDF **or** `google_doc_link`, and at least one collaborator. They can view their submissions in **My Submitted Bills** (View PDF, open Google Doc, LegiScan).  
-2. **Review** \- Execs see "Under Review" bills in dashboard → can **Approve** (live), **Approve but hide** (approved but not on public site), reject, or modify-and-approve. In Edit, execs can toggle **Hide from public site**.  
+   - **Non-execs** (bills permission, not all four exec flags): **Upload new bill proposal** saves `status = 'under_review'`. Must provide a proposal PDF, `google_doc_link`, and at least one collaborator. The modal checks the PDF text. If the link is a Google Doc shared as Anyone with the link can view, `check-ai-text` extracts that text and the same check runs. Highlighted passages are a warning, not a rejection.  
+2. **Review** \- Execs see "Under Review" bills in Bill Management. Policy team leads with bills permission see a review queue for under-review proposals from members of teams they lead. A submitter who is not on a team appears only in the exec queue. Reviewers can **Approve** (live), **Approve but hide** (approved but not on public site), reject, or modify-and-approve. In Edit, execs can toggle **Hide from public site**. Exec **Check AI** reads the proposal PDF, then the Google Doc if the PDF cannot be checked.  
 3. **Public display** \- Only bills with `status` in ('approved', 'modified') and **`hidden = false`** appear on public Bills page. Hidden bills stay in backend; execs and submitters still see them in their dashboards.  
 4. **Bill management** \- Execs can edit/delete bills, upload PDFs to `proposals` bucket (organized by state).
 
